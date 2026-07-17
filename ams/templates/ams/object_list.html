@@ -1,0 +1,74 @@
+{% extends "ams/base.html" %}
+{% load ams_extras %}
+{% block title %}{{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>{{ entry.label }}</h1>
+    <a class="btn btn-primary" href="{% url 'ams:object_add' model_slug=model_slug %}">+ Add {{ entry.label }}</a>
+  </div>
+
+  {% if has_officer_field %}
+    <form method="get" class="filter-bar">
+      <label for="officer-filter">Filter by Officer:</label>
+      <select id="officer-filter" name="officer" onchange="this.form.submit()">
+        <option value="">All Officers</option>
+        {% for o in officers %}
+          <option value="{{ o.id }}" {% if selected_officer_id == o.id|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  {% endif %}
+
+  <div class="table-wrap">
+    {% if rows %}
+      <table>
+        <thead>
+          <tr>
+            {% for field_name in field_names %}
+              <th>{{ field_name|title }}</th>
+            {% endfor %}
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              {% for value in row|slice:":-1" %}
+                <td>{{ value }}</td>
+              {% endfor %}
+              <td class="row-actions">
+                <a href="{% url 'ams:object_edit' model_slug=model_slug pk=row|last %}">Edit</a>
+                <a href="{% url 'ams:object_delete' model_slug=model_slug pk=row|last %}">Delete</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pagination">
+          {% if page_obj.has_previous %}
+            <a href="?page=1{% if selected_officer_id %}&officer={{ selected_officer_id }}{% endif %}">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if selected_officer_id %}&officer={{ selected_officer_id }}{% endif %}">Prev</a>
+          {% endif %}
+
+          <span class="pagination-current">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+          </span>
+
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if selected_officer_id %}&officer={{ selected_officer_id }}{% endif %}">Next</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if selected_officer_id %}&officer={{ selected_officer_id }}{% endif %}">Last &raquo;</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        No {{ entry.label|lower }} yet.
+        <br><br>
+        <a class="btn btn-outline" href="{% url 'ams:object_add' model_slug=model_slug %}">+ Add the first one</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

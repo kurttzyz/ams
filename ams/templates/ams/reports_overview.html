@@ -1,0 +1,186 @@
+{% extends "ams/base.html" %}
+{% load ams_extras %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>Branch Reports &middot; {{ year }}</h1>
+    <form method="get" class="filter-bar">
+      <label for="year-select">Year:</label>
+      <select id="year-select" name="year" onchange="this.form.submit()">
+        {% for y in years %}
+          <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Coverage</span>
+      <span class="kpi-value">{{ coverage_total|currency  }}</span>
+      <span class="kpi-sub">Target: {{ coverage_target_total|currency  }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Collection</span>
+      <span class="kpi-value">₱{{ collection_total|currency  }}</span>
+      <span class="kpi-sub">Target: ₱{{ collection_target_total|currency  }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Delinquency</span>
+      <span class="kpi-value">₱{{ delinquency_total|currency  }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Activities</span>
+      <span class="kpi-value">{{ activity_total|currency  }}</span>
+    </div>
+  
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Collection vs Delinquency by Month</h3>
+      <canvas id="chart-money-trend"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Coverage by Month</h3>
+      <canvas id="chart-coverage"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Collection by Type</h3>
+      <canvas id="chart-collection-type"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Delinquency by Charge Type</h3>
+      <canvas id="chart-charge-type"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Activities by Type</h3>
+      <canvas id="chart-activity-type"></canvas>
+    </div>
+  
+  </div>
+
+  <h2>By Officer</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Officer</th>
+          <th>Coverage</th>
+          <th>Collection</th>
+          <th>Delinquency</th>
+          <th>Activities</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in officer_rows %}
+          <tr>
+            <td>{{ row.officer.name }}</td>
+            <td>{{ row.coverage }}</td>
+            <td>₱{{ row.collection|currency }}</td>
+            <td>₱{{ row.delinquency|currency }}</td>
+            <td>{{ row.activities|currency }}</td>
+            <td><a href="{% url 'ams:reports_officer' officer_pk=row.officer.pk %}?year={{ year }}">View Report →</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ months|json_script:"months-data" }}
+  {{ collection_monthly|json_script:"collection-monthly-data" }}
+  {{ delinquency_monthly|json_script:"delinquency-monthly-data" }}
+  {{ coverage_monthly|json_script:"coverage-monthly-data" }}
+  {{ collection_type_labels|json_script:"collection-type-labels" }}
+  {{ collection_type_values|json_script:"collection-type-values" }}
+  {{ charge_type_labels|json_script:"charge-type-labels" }}
+  {{ charge_type_values|json_script:"charge-type-values" }}
+  {{ activity_type_labels|json_script:"activity-type-labels" }}
+  {{ activity_type_values|json_script:"activity-type-values" }}
+  {{ moa_labels|json_script:"moa-labels" }}
+  {{ moa_values|json_script:"moa-values" }}
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+  <script>
+    const months = JSON.parse(document.getElementById("months-data").textContent);
+    const get = (id) => JSON.parse(document.getElementById(id).textContent);
+
+    // Shared helpers for percentage labels/tooltips on pie charts
+    const percentDatalabels = {
+      color: "#fff",
+      font: { weight: "600", size: 12 },
+      formatter: (value, ctx) => {
+        const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+        const pct = total ? (value / total) * 100 : 0;
+        return pct >= 4 ? pct.toFixed(0) + "%" : ""; // hide label on tiny slivers
+      },
+    };
+    const percentTooltip = {
+      callbacks: {
+        label: (ctx) => {
+          const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+          const pct = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+          return `${ctx.label}: ${ctx.parsed.toLocaleString()} (${pct}%)`;
+        },
+      },
+    };
+
+    new Chart(document.getElementById("chart-money-trend"), {
+      type: "line",
+      data: {
+        labels: months,
+        datasets: [
+          { label: "Collection", data: get("collection-monthly-data"), borderColor: "#2563eb", tension: 0.3 },
+          { label: "Delinquency", data: get("delinquency-monthly-data"), borderColor: "#dc2626", tension: 0.3 },
+        ],
+      },
+    });
+
+    new Chart(document.getElementById("chart-coverage"), {
+      type: "bar",
+      data: { labels: months, datasets: [{ label: "Coverage", data: get("coverage-monthly-data"), backgroundColor: "#16a34a" }] },
+    });
+
+    new Chart(document.getElementById("chart-collection-type"), {
+      type: "pie",
+      data: { labels: get("collection-type-labels"), datasets: [{ data: get("collection-type-values") }] },
+      plugins: [ChartDataLabels],
+      options: { plugins: { datalabels: percentDatalabels, tooltip: percentTooltip } },
+    });
+
+    new Chart(document.getElementById("chart-charge-type"), {
+      type: "pie",
+      data: { labels: get("charge-type-labels"), datasets: [{ data: get("charge-type-values") }] },
+      plugins: [ChartDataLabels],
+      options: { plugins: { datalabels: percentDatalabels, tooltip: percentTooltip } },
+    });
+
+    new Chart(document.getElementById("chart-activity-type"), {
+      type: "bar",
+      data: { labels: get("activity-type-labels"), datasets: [{ label: "Count", data: get("activity-type-values"), backgroundColor: "#f59e0b" }] },
+      options: { indexAxis: "y" },
+    });
+
+    new Chart(document.getElementById("chart-moa"), {
+      type: "doughnut",
+      data: { labels: get("moa-labels"), datasets: [{ data: get("moa-values") }] },
+    });
+  </script>
+
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 20px 0; }
+    .kpi-card { border: 1px solid #e2e2e2; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .kpi-label { font-size: 0.8em; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 1.6em; font-weight: 700; }
+    .kpi-sub { font-size: 0.8em; color: #999; }
+
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin: 24px 0; }
+    .chart-card { border: 1px solid #e2e2e2; border-radius: 10px; padding: 16px; }
+    .chart-card h3 { margin: 0 0 12px; font-size: 0.95em; color: #555; }
+    .chart-card canvas { max-height: 280px; }
+  </style>
+{% endblock %}

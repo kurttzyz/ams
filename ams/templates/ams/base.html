@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AMS{% endblock %} · AMS Coverage & Collection</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'ams/css/theme.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="brand-block">
+      <a style="text-decoration: none;" class="brand" href="{% url 'ams:home' %}">Accounting Management Section &middot; SSS-Iligan Branch</a>
+      <span id="live-clock" class="live-clock"></span>
+    </div>
+
+    <div class="nav-groups">
+      {% for group_name, items in nav_groups.items %}
+        <div class="nav-dropdown">
+          <span>{{ group_name }} ▾</span>
+          <div class="nav-menu">
+            {% for item in items %}
+              <a href="{% url 'ams:object_list' model_slug=item.slug %}">{{ item.label }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="nav-actions">
+      <a class="home-link" href="{% url 'ams:home' %}">Dashboard</a>
+      |
+      <a class="home-link" href="{% url 'ams:reports_overview' %}">Reports</a>
+      |
+      <a class="home-link" href="{% url 'ams:kasssanga_report' %}">Kasssanga Report</a>
+      |
+      <button type="button" id="eye-protection-toggle" class="eye-toggle-btn" title="Toggle eye protection mode">
+        🌙 Eye Protection
+      </button>
+    </div>
+  </nav>
+
+  <div class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+<script>
+    function updateLiveClock() {
+      const el = document.getElementById("live-clock");
+      if (!el) return;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+      const timeStr = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      el.textContent = `${dateStr} · ${timeStr}`;
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+
+    // Eye protection mode: warm filter overlay, persisted across visits
+    const eyeToggleBtn = document.getElementById("eye-protection-toggle");
+    const EYE_PROTECTION_KEY = "ams-eye-protection";
+
+    function applyEyeProtection(enabled) {
+      document.documentElement.classList.toggle("eye-protection", enabled);
+      eyeToggleBtn.classList.toggle("active", enabled);
+      eyeToggleBtn.textContent = enabled ? "☀️ Normal Mode" : "🌙 Eye Protection";
+    }
+
+    const savedPref = localStorage.getItem(EYE_PROTECTION_KEY) === "true";
+    applyEyeProtection(savedPref);
+
+    eyeToggleBtn.addEventListener("click", () => {
+      const enabled = !document.documentElement.classList.contains("eye-protection");
+      applyEyeProtection(enabled);
+      localStorage.setItem(EYE_PROTECTION_KEY, enabled);
+    });
+  </script>
+</body>
+</html>

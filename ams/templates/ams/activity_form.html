@@ -1,0 +1,72 @@
+{% extends "ams/base.html" %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}</h1>
+  </div>
+
+  <form class="styled-form" method="post">
+    {% csrf_token %}
+
+    <p>
+      <label for="officer">Accounts Officer</label>
+      <select name="officer" id="officer" required>
+        <option value="">---------</option>
+        {% for o in officers %}
+          <option value="{{ o.id }}" {% if selected_officer.id == o.id %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <p>
+      <label for="year">Year</label>
+      <input type="number" name="year" id="year" value="{{ selected_year|default:2026 }}" required>
+    </p>
+
+    <p>
+      <label for="month">Month</label>
+      <select name="month" id="month" required>
+        <option value="">---------</option>
+        {% for value, label in months %}
+          <option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <div class="activity-counts">
+      {% for at, count in activity_rows %}
+        <p class="activity-row">
+          <label for="activity_count_{{ at.id }}">{{ at.label }}</label>
+          <input type="number" min="0" step="1"
+                 class="activity-count-input"
+                 id="activity_count_{{ at.id }}"
+                 name="activity_count_{{ at.id }}"
+                 value="{{ count|default_if_none:'' }}"
+                 placeholder="0">
+        </p>
+      {% endfor %}
+      <p class="activity-row activity-total">
+        <label>Total</label>
+        <span id="activity-total-display">0</span>
+      </p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <a class="btn btn-outline" href="{% url 'ams:object_list' model_slug=model_slug %}">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    const inputs = document.querySelectorAll(".activity-count-input");
+    const totalEl = document.getElementById("activity-total-display");
+    function recalcTotal() {
+      let sum = 0;
+      inputs.forEach(i => sum += parseInt(i.value || 0, 10));
+      totalEl.textContent = sum;
+    }
+    inputs.forEach(i => i.addEventListener("input", recalcTotal));
+    recalcTotal();
+  </script>
+{% endblock %}

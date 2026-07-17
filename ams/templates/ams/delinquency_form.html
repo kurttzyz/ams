@@ -1,0 +1,76 @@
+{% extends "ams/base.html" %}
+{% load ams_extras %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}</h1>
+  </div>
+
+  <form class="styled-form" method="post">
+    {% csrf_token %}
+
+    <p>
+      <label for="officer">Accounts Officer</label>
+      <select name="officer" id="officer" required>
+        <option value="">---------</option>
+        {% for o in officers %}
+          <option value="{{ o.id }}" {% if selected_officer.id == o.id %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <p>
+      <label for="year">Year</label>
+      <input type="number" name="year" id="year" value="{{ selected_year|default:2026 }}" required>
+    </p>
+
+    <p>
+      <label for="month">Month</label>
+      <select name="month" id="month" required>
+        <option value="">---------</option>
+        {% for value, label in months %}
+          <option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <div class="charge-amounts">
+      {% for ct, amt in charge_rows %}
+        <p class="charge-row">
+          <label for="charge_amount_{{ ct.id }}">{{ ct.label }}</label>
+          <input type="number" step="0.01" min="0"
+                 class="charge-amount-input"
+                 id="charge_amount_{{ ct.id }}"
+                 name="charge_amount_{{ ct.id }}"
+                 value="{{ amt|default_if_none:'' }}"
+                 placeholder="0.00">
+        </p>
+      {% endfor %}
+      <p class="charge-row charge-total">
+        <label>Total</label>
+        <span id="charge-total-display">0.00</span>
+      </p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <a class="btn btn-outline" href="{% url 'ams:object_list' model_slug=model_slug %}">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    const inputs = document.querySelectorAll(".charge-amount-input");
+    const totalEl = document.getElementById("charge-total-display");
+    function recalcTotal() {
+      let sum = 0;
+      inputs.forEach(i => sum += parseFloat(i.value || 0));
+      totalEl.textContent = sum.toFixed(2);
+    }
+    inputs.forEach(i => i.addEventListener("input", recalcTotal));
+    recalcTotal();
+  </script>
+
+
+
+{% endblock %}

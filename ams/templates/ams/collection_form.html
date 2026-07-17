@@ -1,0 +1,111 @@
+{% extends "ams/base.html" %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}</h1>
+  </div>
+
+  <form class="styled-form" method="post">
+    {% csrf_token %}
+
+    <p>
+      <label for="officer">Accounts Officer</label>
+      <select name="officer" id="officer" required>
+        <option value="">---------</option>
+        {% for o in officers %}
+          <option value="{{ o.id }}" {% if selected_officer.id == o.id %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <p>
+      <label for="year">Year</label>
+      <input type="number" name="year" id="year" value="{{ selected_year|default:2026 }}" required>
+    </p>
+
+    <p>
+      <label for="month">Month</label>
+      <select name="month" id="month" required>
+        <option value="">---------</option>
+        {% for value, label in months %}
+          <option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <div class="collection-grid">
+      <div class="collection-header">
+        <span>Type</span>
+        <span># Records</span>
+        <span>Amount</span>
+      </div>
+      {% for ct, row in collection_rows %}
+        <div class="collection-row">
+          <label for="collection_amount_{{ ct.id }}">{{ ct.label }}</label>
+          <input type="number" min="0" step="1"
+                 class="collection-count-input"
+                 id="collection_count_{{ ct.id }}"
+                 name="collection_count_{{ ct.id }}"
+                 value="{{ row.record_count|default_if_none:'' }}"
+                 placeholder="—">
+          <input type="number" min="0" step="0.01"
+                 class="collection-amount-input"
+                 id="collection_amount_{{ ct.id }}"
+                 name="collection_amount_{{ ct.id }}"
+                 value="{{ row.amount|default_if_none:'' }}"
+                 placeholder="0.00">
+        </div>
+      {% endfor %}
+      <div class="collection-row collection-total">
+        <label>Total</label>
+        <span></span>
+        <span id="collection-total-display">0.00</span>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <a class="btn btn-outline" href="{% url 'ams:object_list' model_slug=model_slug %}">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    const amountInputs = document.querySelectorAll(".collection-amount-input");
+    const totalEl = document.getElementById("collection-total-display");
+    function recalcTotal() {
+      let sum = 0;
+      amountInputs.forEach(i => sum += parseFloat(i.value || 0));
+      totalEl.textContent = sum.toFixed(2);
+    }
+    amountInputs.forEach(i => i.addEventListener("input", recalcTotal));
+    recalcTotal();
+  </script>
+
+<style>
+    .collection-grid {
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 16px 0;
+}
+.collection-header, .collection-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 140px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+.collection-header {
+  font-size: 0.85em;
+  color: #888;
+  border-bottom: 1px solid #ddd;
+  font-weight: 600;
+}
+.collection-row { border-bottom: 1px solid #f0f0f0; }
+.collection-row:last-child { border-bottom: none; }
+.collection-row input { text-align: right; }
+.collection-total { font-weight: 600; }
+</style>
+
+{% endblock %}

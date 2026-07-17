@@ -1,0 +1,21 @@
+{% extends "ams/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>AMS Dashboard</h1>
+  </div>
+
+  {% for group_name, items in groups.items %}
+    <div class="section-title">{{ group_name }}</div>
+    <div class="card-grid">
+      {% for item in items %}
+        <a style="text-decoration: none;" class="card" href="{% url 'ams:object_list' model_slug=item.slug %}">
+          <div class="count">{{ item.count }}</div>
+          <div class="label">{{ item.label }}</div>
+        </a>
+      {% endfor %}
+
+    </div>
+  {% endfor %}
+{% endblock %}

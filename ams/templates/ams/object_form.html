@@ -1,0 +1,75 @@
+{% extends "ams/base.html" %}
+{% block title %}{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="fullscreen-form-wrap">
+
+   
+    
+
+    <form class="styled-form" method="post">
+       <div class="page-header">
+      <h1>{% if instance %}Edit{% else %}Add{% endif %} {{ entry.label }}</h1>
+    </div>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-outline" href="{% url 'ams:object_list' model_slug=model_slug %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+<style>
+.fullscreen-form-wrap {
+  position: fixed; 
+  left: 0;
+  width: 100vw;
+  top: var(--navbar-height, 64px);
+  height: calc(100vh - var(--navbar-height, 64px));
+  overflow-y: auto;
+  background: #fff;
+  z-index: 998; /* below navbar (which should be z-index: 1000+) */
+  padding: 32px 48px;
+  box-sizing: border-box;
+}
+
+.fullscreen-form-wrap .page-header {
+  margin-bottom: 24px;
+
+}
+
+.fullscreen-form-wrap .page-header h1 {
+  text-align: center;
+}
+
+.fullscreen-form-wrap .styled-form {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.styled-form ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0;
+  margin: 4px 0;
+}
+.styled-form ul li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+</style>
+
+<script>
+  function setNavbarHeightVar() {
+    const nav = document.querySelector(".navbar");
+    if (!nav) return;
+    document.documentElement.style.setProperty("--navbar-height", nav.offsetHeight + "px");
+  }
+  setNavbarHeightVar();
+  window.addEventListener("resize", setNavbarHeightVar);
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "ams/base.html" %}
+{% block title %}Delete {{ entry.label }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>Delete {{ entry.label }}</h1>
+  </div>
+
+  <div class="confirm-box">
+    <p>Are you sure you want to delete <strong>{{ instance }}</strong>? This can't be undone.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button class="btn btn-danger" type="submit">Yes, delete</button>
+        <a class="btn btn-outline" href="{% url 'ams:object_list' model_slug=model_slug %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

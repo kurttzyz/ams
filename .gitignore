@@ -1,0 +1,56 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# --- Virtual environments ---
+venv/
+env/
+ENV/
+.venv/
+
+# --- Django ---
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# --- Build / dist artifacts ---
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- Project-specific data / backups ---
+data/
+*.sqlite3
+*_backup.sql
+*.bak
+
+# --- Environment / secrets ---
+.env
+.env.*
+*.pem
+*.key
+
+# --- IDE / editor ---
+.vscode/
+.idea/
+*.swp
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+
+# --- Testing / coverage ---
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# --- Logs ---
+*.log
+logs/
